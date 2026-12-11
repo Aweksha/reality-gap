@@ -1,39 +1,58 @@
 <main class="landing">
+  <section class="hero">
+    <div class="hero__copy">
+      <p class="chip hero__chip">
+        <lucide-icon [img]="Clock3" [size]="14" aria-hidden="true" />
+        About 5 minutes · free · private
+      </p>
+      <h1>How far are you, <span>really</span>, from owning a home?</h1>
+      <p class="hero__lead">
+        Most calculators compare income to price and stop. REALity Gap adds taxes, essential costs,
+        debt and prices that keep rising, then shows exactly where the path breaks.
+      </p>
+      <div class="hero__actions">
+        <a routerLink="/questionnaire" class="btn btn--primary btn--lg">
+          Start your estimate
+          <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+        </a>
+        <a href="#how-it-works" class="btn btn--secondary btn--lg">How it works</a>
+      </div>
+      <p class="hero__privacy">
+        <lucide-icon [img]="LockKeyhole" [size]="15" aria-hidden="true" />
+        Your numbers never leave your browser. Nothing is saved.
+      </p>
+    </div>
 
-  <div class="landing__icon">
-    <lucide-icon [img]="House" [size]="48" />
-  </div>
+    <aside class="hero__panel" aria-labelledby="you-get">
+      <p class="eyebrow" id="you-get">You'll get</p>
+      <ul>
+        @for (r of results; track r.title) {
+          <li>
+            <span class="icon" aria-hidden="true"><lucide-icon [img]="r.icon" [size]="20" /></span>
+            <span>
+              <strong>{{ r.title }}</strong>
+              <span class="muted">{{ r.text }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="hero__panel-foot">
+        <lucide-icon [img]="Calculator" [size]="15" aria-hidden="true" />
+        Every number links to its formula and public source.
+      </p>
+    </aside>
+  </section>
 
-  <span class="landing__eyebrow">
-    YOUR HOMEOWNERSHIP JOURNEY
-  </span>
-
-  <h1>
-    Your dream home.<br />
-    <span>A realistic plan.</span>
-  </h1>
-
-  <p class="landing__description">
-    Understand where you stand financially,
-    what you can afford, and how long it could
-    take to own a home.
-  </p>
-
-  <a routerLink="/questionnaire" class="landing__cta">
-    Get started
-    <lucide-icon [img]="ArrowRight" [size]="20" />
-  </a>
-
-  <div class="landing__notes">
-    <span>
-      <lucide-icon [img]="LockKeyhole" [size]="16" />
-      No bank connection required
-    </span>
-
-    <span>
-      <lucide-icon [img]="Clock3" [size]="16" />
-      Takes about 5 minutes
-    </span>
-  </div>
-
+  <section class="how" id="how-it-works" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <ol>
+      @for (s of steps; track s.title; let i = $index) {
+        <li>
+          <span class="how__num" aria-hidden="true">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
 </main>

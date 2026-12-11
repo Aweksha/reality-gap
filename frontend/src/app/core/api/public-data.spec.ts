@@ -23,34 +23,44 @@ describe('PublicDataService', () => {
 
   it('caches responses for the session (NFR-5)', async () => {
     const first = firstValueFrom(api.listMarkets('TX'));
-    http.expectOne('http://api.test/v1/markets?state=TX').flush(TX_MARKETS);
+    http.expectOne('http://api.test/v1/markets/state/TX.json').flush(TX_MARKETS);
     expect(await first).toEqual(TX_MARKETS);
 
     expect(await firstValueFrom(api.listMarkets('TX'))).toEqual(TX_MARKETS);
-    http.expectNone('http://api.test/v1/markets?state=TX');
+    http.expectNone('http://api.test/v1/markets/state/TX.json');
   });
 
   it('does not cache failures, so a retry asks again (FE-5)', async () => {
     const failed = firstValueFrom(api.listMarkets('TX'));
-    http.expectOne('http://api.test/v1/markets?state=TX').error(new ProgressEvent('error'));
+    http.expectOne('http://api.test/v1/markets/state/TX.json').error(new ProgressEvent('error'));
     await expect(failed).rejects.toBeTruthy();
 
     const retry = firstValueFrom(api.listMarkets('TX'));
-    http.expectOne('http://api.test/v1/markets?state=TX').flush(TX_MARKETS);
+    http.expectOne('http://api.test/v1/markets/state/TX.json').flush(TX_MARKETS);
     expect(await retry).toEqual(TX_MARKETS);
   });
 
-  it('turns a 404 into a "not available" answer with the API message', async () => {
-    const result = firstValueFrom(api.getTaxRules(2026, 'CA'));
-    http
-      .expectOne('http://api.test/v1/tax-rules?year=2026&state=CA')
-      .flush({ detail: 'State tax rules for CA in 2026 are coming soon.' }, { status: 404, statusText: 'Not Found' });
-    expect(await result).toEqual({ found: false, message: 'State tax rules for CA in 2026 are coming soon.' });
+  it('turns a missing file into a "not available" answer', async () => {
+    const result = firstValueFrom(api.getTaxRules(2027, 'CA'));
+    http.expectOne('http://api.test/v1/tax-rules/2027/CA.json').flush('', { status: 404, statusText: 'Not Found' });
+    http.expectOne('http://api.test/v1/tax-rules/2026/CA.json').flush('', { status: 404, statusText: 'Not Found' });
+    expect(await result).toEqual({ found: false, message: 'State tax rules for CA are coming soon.' });
+  });
+
+  it("falls back to last year's tax rules early in a new year", async () => {
+    const result = firstValueFrom(api.getTaxRules(2027, 'TX'));
+    http.expectOne('http://api.test/v1/tax-rules/2027/TX.json').flush('', { status: 404, statusText: 'Not Found' });
+    http.expectOne('http://api.test/v1/tax-rules/2026/TX.json').flush(TAX_2026_TX);
+    expect(await result).toEqual({ found: true, value: TAX_2026_TX });
+  });
+
+  it('refuses path segments that are not codes or ids', () => {
+    expect(() => api.getMarket('../secrets')).toThrow('Unexpected path segment');
   });
 
   it('passes server errors through as errors', async () => {
     const result = firstValueFrom(api.getMortgageRate());
-    http.expectOne('http://api.test/v1/rates/mortgage').flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne('http://api.test/v1/rates/mortgage.json').flush(null, { status: 500, statusText: 'Server Error' });
     await expect(result).rejects.toBeTruthy();
   });
 

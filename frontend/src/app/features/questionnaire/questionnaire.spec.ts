@@ -11,7 +11,7 @@ import { Questionnaire } from './questionnaire';
 
 const API = 'http://api.test';
 /** T10: the only requests the app may make. None can carry a user's numbers. */
-const ALLOWED_REQUEST = /^http:\/\/api\.test\/v1\/(markets\?state=[A-Z]{2}|markets\/[a-z]+-\d+|tax-rules\?year=\d{4}&state=[A-Z]{2}|rates\/mortgage)$/;
+const ALLOWED_REQUEST = /^http:\/\/api\.test\/v1\/(markets\/state\/[A-Z]{2}|markets\/[a-z]+-\d+|tax-rules\/\d{4}\/[A-Z]{2}|rates\/mortgage)\.json$/;
 
 describe('Questionnaire', () => {
   let fixture: ComponentFixture<Questionnaire>;
@@ -39,15 +39,15 @@ describe('Questionnaire', () => {
   }
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
-  const taxUrl = (state: string) => `/v1/tax-rules?year=${c.taxYear}&state=${state}`;
+  const taxUrl = (state: string, year = c.taxYear) => `/v1/tax-rules/${year}/${state}.json`;
 
   function chooseHouston(): void {
     c.form.controls.location.controls.state.setValue('TX');
-    respond({ '/v1/markets?state=TX': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
+    respond({ '/v1/markets/state/TX.json': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
     c.form.controls.location.controls.marketId.setValue('city-38128');
     fixture.detectChanges();
     c.next();
-    respond({ '/v1/markets/city-38128': HOUSTON });
+    respond({ '/v1/markets/city-38128.json': HOUSTON });
   }
 
   beforeEach(() => {
@@ -91,7 +91,7 @@ describe('Questionnaire', () => {
     fixture.detectChanges();
     expect(text()).toContain('$100'); // emergency fund still to save (FR-SAV-4)
     c.next();
-    respond({ '/v1/rates/mortgage': MORTGAGE_RATE });
+    respond({ '/v1/rates/mortgage.json': MORTGAGE_RATE });
 
     // Housing: defaults from the market and the weekly rate (FR-HSG-4)
     expect(c.currentStep()).toBe(5);
@@ -148,13 +148,15 @@ describe('Questionnaire', () => {
   it('requires take-home pay when the state has no tax rules yet', () => {
     c.form.controls.location.controls.state.setValue('CA');
     respond({
-      '/v1/markets?state=CA': { state: 'CA', markets: [{ ...TX_MARKETS.markets[0], market_id: 'city-1', state: 'CA', name: 'Fresno' }] },
-      [taxUrl('CA')]: { status404: 'State tax rules for CA in 2026 are coming soon.' },
+      '/v1/markets/state/CA.json': { state: 'CA', markets: [{ ...TX_MARKETS.markets[0], market_id: 'city-1', state: 'CA', name: 'Fresno' }] },
+      [taxUrl('CA')]: { status404: '' },
     });
+    respond({ [taxUrl('CA', c.taxYear - 1)]: { status404: '' } });
     expect(text()).toContain('coming soon');
     c.form.controls.location.controls.marketId.setValue('city-1');
     c.next();
-    respond({ '/v1/markets/city-1': { ...HOUSTON, market_id: 'city-1' }, [taxUrl('CA')]: { status404: 'State tax rules for CA in 2026 are coming soon.' } });
+    respond({ '/v1/markets/city-1.json': { ...HOUSTON, market_id: 'city-1' }, [taxUrl('CA')]: { status404: '' } });
+    respond({ [taxUrl('CA', c.taxYear - 1)]: { status404: '' } });
 
     const income = c.form.controls.income.controls;
     expect(income.useNetOverride.value).toBe(true);
@@ -170,20 +172,20 @@ describe('Questionnaire', () => {
 
   it('shows a readable error with a retry when the API is down (FE-5, NFR-6)', () => {
     c.form.controls.location.controls.state.setValue('TX');
-    respond({ '/v1/markets?state=TX': new Error('down'), [taxUrl('TX')]: new Error('down') });
+    respond({ '/v1/markets/state/TX.json': new Error('down'), [taxUrl('TX')]: new Error('down') });
     expect(text()).toContain("We couldn't load cities for Texas.");
 
     c.retryMarkets();
-    respond({ '/v1/markets?state=TX': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
+    respond({ '/v1/markets/state/TX.json': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
     expect(text()).toContain('Houston');
   });
 
   it('says so when the chosen city has no housing data', () => {
     c.form.controls.location.controls.state.setValue('TX');
-    respond({ '/v1/markets?state=TX': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
+    respond({ '/v1/markets/state/TX.json': TX_MARKETS, [taxUrl('TX')]: TAX_2026_TX });
     c.form.controls.location.controls.marketId.setValue('city-38128');
     c.next();
-    respond({ '/v1/markets/city-38128': { status404: 'No housing data for this market.' } });
+    respond({ '/v1/markets/city-38128.json': { status404: '' } });
     expect(c.currentStep()).toBe(0);
     expect(text()).toContain("We don't have housing data for Houston right now.");
   });

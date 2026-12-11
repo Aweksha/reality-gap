@@ -1,8 +1,13 @@
+<a class="skip-link" href="#main">Skip to content</a>
 <app-navbar />
-<router-outlet />
+<div id="main" tabindex="-1">
+  <router-outlet />
+</div>
 <footer class="site-footer">
-  <p class="disclaimer">
-    Results are estimates for education only. They are not financial, tax or lending advice.
-  </p>
-  <app-api-status />
+  <div class="site-footer__inner">
+    <p class="disclaimer">
+      Results are estimates for education only. They are not financial, tax or lending advice.
+    </p>
+    <app-api-status />
+  </div>
 </footer>

@@ -1,19 +1,18 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { HealthResponse, HealthService } from '../../../core/api/health';
+import { DataManifest, DataStatusService } from '../../../core/api/health';
 
-type Status =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: HealthResponse }
-  | { kind: 'error' };
+type Status = { kind: 'loading' } | { kind: 'ok'; manifest: DataManifest } | { kind: 'error' };
 
-/** Shows whether the public-data API is reachable, with a retry (FE-5, NFR-6). */
+/** Shows when the public data was last updated, or that it can't be reached (FE-5, NFR-6). */
 @Component({
   selector: 'app-api-status',
+  imports: [DatePipe],
   templateUrl: './api-status.html',
   styleUrl: './api-status.scss',
 })
 export class ApiStatus implements OnInit {
-  private readonly healthService = inject(HealthService);
+  private readonly service = inject(DataStatusService);
 
   readonly status = signal<Status>({ kind: 'loading' });
 
@@ -23,8 +22,8 @@ export class ApiStatus implements OnInit {
 
   check(): void {
     this.status.set({ kind: 'loading' });
-    this.healthService.check().subscribe({
-      next: health => this.status.set({ kind: 'ok', health }),
+    this.service.manifest().subscribe({
+      next: manifest => this.status.set({ kind: 'ok', manifest }),
       error: () => this.status.set({ kind: 'error' }),
     });
   }

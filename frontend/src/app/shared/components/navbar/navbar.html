@@ -1,15 +1,17 @@
 <header class="navbar">
-  <a routerLink="/" class="navbar__brand">
-    <lucide-icon [img]="House" [size]="26" />
-    <span>REALity Gap</span>
-  </a>
-
-  <nav class="navbar__links" aria-label="Main navigation">
-    <a routerLink="/">Home</a>
-
-    <a routerLink="/questionnaire" class="navbar__cta">
-      Get started
-      <lucide-icon [img]="ArrowRight" [size]="16" />
+  <div class="navbar__inner">
+    <a routerLink="/" class="brand" aria-label="REALity Gap home">
+      <span class="brand__mark" aria-hidden="true">
+        <lucide-icon [img]="House" [size]="18" [strokeWidth]="2.25" />
+      </span>
+      <span class="brand__name">REAL<span>ity</span> Gap</span>
     </a>
-  </nav>
+
+    <nav aria-label="Main navigation">
+      <a routerLink="/questionnaire" class="btn btn--primary navbar__cta">
+        Start estimate
+        <lucide-icon [img]="ArrowRight" [size]="16" aria-hidden="true" />
+      </a>
+    </nav>
+  </div>
 </header>

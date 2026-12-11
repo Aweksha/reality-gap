@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, shareReplay, throwError, timeout } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay, switchMap, throwError, timeout } from 'rxjs';
 import { SourceRef, TaxBracket, TaxRules } from '../../engine';
 import { API_URL } from './api-config';
 import {
@@ -18,9 +18,9 @@ const TIMEOUT_MS = 8000;
 export type Lookup<T> = { found: true; value: T } | { found: false; message: string };
 
 /**
- * Public data from the read-only API. Requests carry only a state code, a tax
- * year or a market id (NFR-1). Each response is cached for the session (NFR-5);
- * failed requests are not cached, so a retry tries again.
+ * Public data, published as static JSON files. Requests carry only a state
+ * code, a tax year or a market id in the path (NFR-1). Each response is cached
+ * for the session (NFR-5); failed requests are not cached, so a retry tries again.
  */
 @Injectable({ providedIn: 'root' })
 export class PublicDataService {
@@ -29,19 +29,28 @@ export class PublicDataService {
   private readonly cache = new Map<string, Observable<unknown>>();
 
   listMarkets(state: string): Observable<MarketList> {
-    return this.get<MarketList>(`/v1/markets?state=${encodeURIComponent(state)}`);
+    return this.get<MarketList>(`/v1/markets/state/${safe(state)}.json`);
   }
 
   getMarket(marketId: string): Observable<Lookup<MarketDetail>> {
-    return this.lookup<MarketDetail>(`/v1/markets/${encodeURIComponent(marketId)}`);
+    return this.lookup<MarketDetail>(`/v1/markets/${safe(marketId)}.json`, 'No housing data for this market.');
   }
 
+  /**
+   * Rules for `year`, or the year before if `year` isn't published yet (early
+   * in a new year). The returned rules carry their own tax year, shown in the panels.
+   */
   getTaxRules(year: number, state: string): Observable<Lookup<ApiTaxRules>> {
-    return this.lookup<ApiTaxRules>(`/v1/tax-rules?year=${year}&state=${encodeURIComponent(state)}`);
+    const comingSoon = `State tax rules for ${state} are coming soon.`;
+    return this.lookup<ApiTaxRules>(`/v1/tax-rules/${year}/${safe(state)}.json`, comingSoon).pipe(
+      switchMap(result =>
+        result.found ? of(result) : this.lookup<ApiTaxRules>(`/v1/tax-rules/${year - 1}/${safe(state)}.json`, comingSoon),
+      ),
+    );
   }
 
   getMortgageRate(): Observable<Lookup<ApiMortgageRate>> {
-    return this.lookup<ApiMortgageRate>('/v1/rates/mortgage');
+    return this.lookup<ApiMortgageRate>('/v1/rates/mortgage.json', 'No mortgage rate data is available yet.');
   }
 
   private get<T>(path: string): Observable<T> {
@@ -59,18 +68,24 @@ export class PublicDataService {
     return request;
   }
 
-  private lookup<T>(path: string): Observable<Lookup<T>> {
+  /** A missing file (404) is a normal "not available" answer, not an outage. */
+  private lookup<T>(path: string, notFoundMessage: string): Observable<Lookup<T>> {
     return this.get<T>(path).pipe(
       map((value): Lookup<T> => ({ found: true, value })),
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 404) {
-          const detail = (error.error as { detail?: unknown } | null)?.detail;
-          return of<Lookup<T>>({ found: false, message: typeof detail === 'string' ? detail : 'Not available.' });
+          return of<Lookup<T>>({ found: false, message: notFoundMessage });
         }
         return throwError(() => error);
       }),
     );
   }
+}
+
+/** Path segments are state codes and market ids; anything else is refused. */
+function safe(segment: string): string {
+  if (!/^[A-Za-z0-9-]+$/.test(segment)) throw new Error(`Unexpected path segment: ${segment}`);
+  return segment;
 }
 
 /** Plain-language message for a failed request (FE-5). */

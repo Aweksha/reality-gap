@@ -4,7 +4,7 @@
       <section class="card">
         <h1>Your results</h1>
         <p>Answer a few questions first, and your results will show here.</p>
-        <a routerLink="/questionnaire" class="button">Start the questions</a>
+        <a routerLink="/questionnaire" class="btn btn--primary">Start the questions</a>
       </section>
     } @else if (result(); as r) {
       @if (!r.ok) {
@@ -13,23 +13,31 @@
           <ul class="alert">
             @for (e of r.errors; track e.field) { <li>{{ e.message }}</li> }
           </ul>
-          <a routerLink="/questionnaire" class="button">Go back to the questions</a>
+          <a routerLink="/questionnaire" class="btn btn--primary">Go back to the questions</a>
         </section>
       } @else {
         <header class="results__header">
-          <p class="eyebrow">Step 7 of 7 · Your results for {{ market()!.name }}</p>
+          <p class="eyebrow">Step 7 of 7 · Results</p>
           <div class="results__actions">
-            <a routerLink="/questionnaire" class="link-button">Edit answers</a>
-            <button type="button" class="link-button" (click)="startOver()">Start over</button>
+            <a routerLink="/questionnaire" class="btn btn--ghost">
+              <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" /> Edit answers
+            </a>
+            <button type="button" class="btn btn--ghost" (click)="startOver()">
+              <lucide-icon [img]="RotateCcw" [size]="15" aria-hidden="true" /> Start over
+            </button>
           </div>
         </header>
 
         <!-- Headline: one of the result states the UI must handle (spec 8) -->
-        <section class="card headline" aria-labelledby="headline" aria-live="polite">
+        <section class="hero" aria-labelledby="headline" aria-live="polite">
+          <p class="hero__place">
+            <lucide-icon [img]="MapPin" [size]="15" aria-hidden="true" />
+            {{ market()!.name }}, {{ market()!.state }}
+          </p>
           @switch (r.timeline.status) {
             @case ('structurally-impossible') {
               <h1 id="headline">Right now, essential costs and debt use up all of your take-home pay.</h1>
-              <p>
+              <p class="hero__text">
                 This is a gap between income and costs, not a budgeting problem. Each month,
                 {{ money(r.netMonthly) }} comes in and {{ money(r.essentials + r.misc) }} in essentials plus
                 {{ money(r.debt) }} in debt payments go out, leaving {{ money(r.surplus) }}.
@@ -38,25 +46,36 @@
             @case ('not-reachable') {
               @if (r.classification === 'housing-market-gap') {
                 <h1 id="headline">Home prices are rising faster than you can save.</h1>
-                <p>
+                <p class="hero__text">
                   The cash you'd need grows by more each month than the {{ money(r.surplus) }} you can set aside,
                   so the gap widens instead of closing.
                 </p>
               } @else {
                 <h1 id="headline">At this pace, the down payment is not reachable within 30 years.</h1>
-                <p>You can save {{ money(r.surplus) }} a month, which isn't enough to catch up within 30 years.</p>
+                <p class="hero__text">You can save {{ money(r.surplus) }} a month, which isn't enough to catch up within 30 years.</p>
               }
             }
             @case ('already-reached') {
               <h1 id="headline">You already have enough saved for the down payment.</h1>
-              <p>Your savings cover the emergency fund and the cash needed at today's price.</p>
+              <p class="hero__text">Your savings cover the emergency fund and the cash needed at today's price.</p>
             }
             @case ('reached') {
               <h1 id="headline">About {{ formatMonths(r.timeline.monthsToTarget!) }} to your down payment.</h1>
-              <p>That accounts for home prices rising while you save.</p>
+              <p class="hero__text">That accounts for home prices rising while you save.</p>
             }
           }
-          <p class="gap-label"><strong>{{ gapName() }}.</strong> {{ gapMeaning() }}</p>
+          <ul class="hero__chips" aria-label="Summary">
+            <li class="pill" [class.pill--good]="savingsGatePassed()" [class.pill--bad]="!savingsGatePassed()">
+              <lucide-icon [img]="savingsGatePassed() ? Check : X" [size]="14" [strokeWidth]="3" aria-hidden="true" />
+              Savings gate: {{ savingsGatePassed() ? 'reached' : 'not reached' }}
+            </li>
+            <li class="pill" [class.pill--good]="r.mortgage.passes" [class.pill--bad]="!r.mortgage.passes">
+              <lucide-icon [img]="r.mortgage.passes ? Check : X" [size]="14" [strokeWidth]="3" aria-hidden="true" />
+              Mortgage gate: {{ r.mortgage.passes ? 'PASS' : 'FAIL' }}
+            </li>
+            <li class="pill">{{ gapName() }}</li>
+          </ul>
+          <p class="hero__gap">{{ gapMeaning() }}</p>
         </section>
 
         <div class="grid">
@@ -91,22 +110,26 @@
           <section class="card grid__wide" aria-labelledby="current-gap">
             <h2 id="current-gap">Current Gap</h2>
             <div class="gates">
-              <div class="gate" [class.gate--pass]="savingsGatePassed()">
-                <p class="eyebrow">Savings gate</p>
-                <p class="gate__result">
-                  <span aria-hidden="true">{{ savingsGatePassed() ? '✓' : '✕' }}</span>
-                  {{ savingsGatePassed() ? 'Reached' : 'Not reached' }}
-                </p>
+              <div class="gate">
+                <div class="gate__head">
+                  <h3>Savings gate</h3>
+                  <span class="chip" [class.chip--good]="savingsGatePassed()" [class.chip--bad]="!savingsGatePassed()">
+                    <lucide-icon [img]="savingsGatePassed() ? Check : X" [size]="13" [strokeWidth]="3" aria-hidden="true" />
+                    {{ savingsGatePassed() ? 'Reached' : 'Not reached' }}
+                  </span>
+                </div>
                 <app-metric [explanation]="m('monthlySavings')!" [all]="explanations()" />
                 <app-metric [explanation]="m('emergencyFund')!" [all]="explanations()" />
                 <app-metric [explanation]="m('timeToTarget')!" [all]="explanations()" />
               </div>
-              <div class="gate" [class.gate--pass]="r.mortgage.passes">
-                <p class="eyebrow">Mortgage gate</p>
-                <p class="gate__result">
-                  <span aria-hidden="true">{{ r.mortgage.passes ? '✓' : '✕' }}</span>
-                  {{ r.mortgage.passes ? 'PASS' : 'FAIL' }}
-                </p>
+              <div class="gate">
+                <div class="gate__head">
+                  <h3>Mortgage gate</h3>
+                  <span class="chip" [class.chip--good]="r.mortgage.passes" [class.chip--bad]="!r.mortgage.passes">
+                    <lucide-icon [img]="r.mortgage.passes ? Check : X" [size]="13" [strokeWidth]="3" aria-hidden="true" />
+                    {{ r.mortgage.passes ? 'PASS' : 'FAIL' }}
+                  </span>
+                </div>
                 <app-metric [explanation]="m('dti')!" [all]="explanations()" />
                 <p class="hint">
                   {{ r.mortgage.passes ? 'A lender may approve a payment like this.' : 'A lender may not approve a payment this size.' }}
@@ -129,29 +152,35 @@
             <h2 id="assumptions-heading">Change assumptions</h2>
             <p class="hint">Results update as you change these. Other answers can be changed with Edit answers.</p>
             <form class="assumptions" [formGroup]="assumptions" (submit)="$event.preventDefault()">
-              <fieldset class="field field--wide">
-                <legend>Down payment</legend>
-                <div class="pills">
+              <fieldset class="options assumptions__wide">
+                <legend class="label">Down payment</legend>
+                <div class="options__list options__list--compact">
                   @for (p of downPaymentOptions; track p) {
-                    <label class="pill">
+                    <label class="option">
                       <input type="radio" formControlName="downPaymentPercent" [value]="p" /> {{ p }}%
                     </label>
                   }
                 </div>
               </fieldset>
               <div class="field">
-                <label for="a-appr">Yearly price growth (%)</label>
-                <input id="a-appr" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="ae-appr" />
+                <label class="label" for="a-appr">Yearly price growth</label>
+                <span class="affix affix--pct">
+                  <input id="a-appr" class="input" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="ae-appr" />
+                </span>
                 <p class="field-error" id="ae-appr">{{ errorMessage(assumptions.controls.appreciationPercent) }}</p>
               </div>
               <div class="field">
-                <label for="a-rate">Mortgage rate (%)</label>
-                <input id="a-rate" type="number" inputmode="decimal" step="0.05" min="0" formControlName="mortgageRatePercent" aria-describedby="ae-rate" />
+                <label class="label" for="a-rate">Mortgage rate</label>
+                <span class="affix affix--pct">
+                  <input id="a-rate" class="input" type="number" inputmode="decimal" step="0.05" min="0" formControlName="mortgageRatePercent" aria-describedby="ae-rate" />
+                </span>
                 <p class="field-error" id="ae-rate">{{ errorMessage(assumptions.controls.mortgageRatePercent) }}</p>
               </div>
               <div class="field">
-                <label for="a-dti">Debt-to-income limit (%)</label>
-                <input id="a-dti" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="ae-dti" />
+                <label class="label" for="a-dti">Debt-to-income limit</label>
+                <span class="affix affix--pct">
+                  <input id="a-dti" class="input" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="ae-dti" />
+                </span>
                 <p class="field-error" id="ae-dti">{{ errorMessage(assumptions.controls.dtiLimitPercent) }}</p>
               </div>
             </form>

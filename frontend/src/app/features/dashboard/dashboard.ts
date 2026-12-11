@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Check, LucideAngularModule, MapPin, Pencil, RotateCcw, X } from 'lucide-angular';
 import { AffordabilityOk, GAP_NAMES, MetricId, explainResult } from '../../core/explain/explain';
 import { formatMonths, formatValue } from '../../core/explain/format';
 import { errorMessage, numberField } from '../../core/forms/validators';
@@ -24,7 +25,7 @@ const GAP_MEANINGS: Record<GapClassification, string> = {
 /** Results (step 7): three sections, both gates, a calculation panel on every number. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, ReactiveFormsModule, Metric, SavingsChart],
+  imports: [RouterLink, ReactiveFormsModule, LucideAngularModule, Metric, SavingsChart],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -34,6 +35,11 @@ export class Dashboard {
   private readonly fb = inject(NonNullableFormBuilder);
 
   readonly formatMonths = formatMonths;
+  readonly Check = Check;
+  readonly X = X;
+  readonly MapPin = MapPin;
+  readonly Pencil = Pencil;
+  readonly RotateCcw = RotateCcw;
   readonly money = (v: number) => formatValue(v, 'currency');
   readonly errorMessage = errorMessage;
   readonly downPaymentOptions = DOWN_PAYMENT_OPTIONS;

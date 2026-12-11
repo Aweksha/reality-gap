@@ -3,19 +3,22 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, timeout } from 'rxjs';
 import { API_URL } from './api-config';
 
-export interface HealthResponse {
-  status: string;
-  service: string;
-  version: string;
+/** Summary written by the data build (backend/app/publish.py). */
+export interface DataManifest {
+  built_at: string;
+  markets: number;
+  states_with_markets: string[];
+  tax_rules: Record<string, string[]>;
+  mortgage_rate: boolean;
 }
 
-/** Calls GET /health. The request carries no user data (NFR-1). */
+/** Reads manifest.json, published with the data. The request carries no user data (NFR-1). */
 @Injectable({ providedIn: 'root' })
-export class HealthService {
+export class DataStatusService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
 
-  check(): Observable<HealthResponse> {
-    return this.http.get<HealthResponse>(`${this.apiUrl}/health`).pipe(timeout(5000));
+  manifest(): Observable<DataManifest> {
+    return this.http.get<DataManifest>(`${this.apiUrl}/manifest.json`).pipe(timeout(5000));
   }
 }

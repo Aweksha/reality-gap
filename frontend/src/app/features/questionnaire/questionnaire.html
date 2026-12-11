@@ -1,16 +1,40 @@
-<main class="questionnaire">
-  <div class="questionnaire__container">
+<main class="q">
+  <div class="q__container">
 
-    <div class="progress-header">
-      <span>Step {{ currentStep() + 1 }} of {{ totalSteps }}</span>
-      <button type="button" class="link-button" (click)="startOver()">
-        <lucide-icon [img]="RotateCcw" [size]="14" aria-hidden="true" />
+    <!-- Progress (FE-1) -->
+    <div class="q__top">
+      <p class="q__count">
+        Step {{ currentStep() + 1 }} of {{ totalSteps }}
+        <span class="q__count-label">· {{ stepLabels[currentStep()] }}</span>
+      </p>
+      <button type="button" class="btn btn--ghost" (click)="startOver()">
+        <lucide-icon [img]="RotateCcw" [size]="15" aria-hidden="true" />
         Start over
       </button>
     </div>
 
+    <ol class="stepper" aria-label="Questionnaire steps">
+      @for (label of stepLabels; track label; let i = $index) {
+        <li
+          class="stepper__step"
+          [class.is-done]="i < currentStep()"
+          [class.is-current]="i === currentStep()"
+          [attr.aria-current]="i === currentStep() ? 'step' : null"
+        >
+          <span class="stepper__dot" aria-hidden="true">
+            @if (i < currentStep()) {
+              <lucide-icon [img]="Check" [size]="13" [strokeWidth]="3" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="stepper__label">{{ label }}<span class="visually-hidden">{{ i < currentStep() ? ', done' : '' }}</span></span>
+        </li>
+      }
+    </ol>
+
     <div
-      class="progress-track"
+      class="progress"
       role="progressbar"
       aria-label="Questionnaire progress"
       [attr.aria-valuenow]="currentStep() + 1"
@@ -18,13 +42,12 @@
       [attr.aria-valuemax]="totalSteps"
       [attr.aria-valuetext]="'Step ' + (currentStep() + 1) + ' of ' + totalSteps + ': ' + steps[currentStep()].title"
     >
-      <div class="progress-fill" [style.width.%]="progress()"></div>
+      <div class="progress__fill" [style.width.%]="progress()"></div>
     </div>
 
-    <form class="questionnaire__card" [formGroup]="form" (ngSubmit)="next()" novalidate>
-
+    <form class="card q__card" [formGroup]="form" (ngSubmit)="next()" novalidate>
       <h1 #heading tabindex="-1">{{ steps[currentStep()].title }}</h1>
-      <p class="description">{{ steps[currentStep()].why }}</p>
+      <p class="q__why">{{ steps[currentStep()].why }}</p>
 
       @switch (currentStep()) {
 
@@ -32,8 +55,8 @@
         @case (0) {
           <div class="fields" formGroupName="location">
             <div class="field">
-              <label for="f-state">State</label>
-              <select id="f-state" formControlName="state" aria-describedby="e-state">
+              <label class="label" for="f-state">State</label>
+              <select id="f-state" class="input" formControlName="state" aria-describedby="e-state">
                 <option value="">Choose a state</option>
                 @for (s of states; track s.code) {
                   <option [value]="s.code">{{ s.name }}</option>
@@ -61,11 +84,13 @@
                     </div>
                   } @else if (markets()) {
                     <div class="field">
-                      <label for="f-city-search">Search cities</label>
+                      <label class="label" for="f-city-search">Search cities</label>
                       <input
                         id="f-city-search"
+                        class="input"
                         type="search"
                         autocomplete="off"
+                        placeholder="Type a city name"
                         [value]="citySearch()"
                         (input)="onCitySearch($event)"
                         aria-describedby="h-city"
@@ -75,8 +100,8 @@
                       </p>
                     </div>
                     <div class="field">
-                      <label for="f-city">City</label>
-                      <select id="f-city" formControlName="marketId" aria-describedby="e-city">
+                      <label class="label" for="f-city">City</label>
+                      <select id="f-city" class="input" formControlName="marketId" aria-describedby="e-city">
                         <option value="">Choose a city</option>
                         @for (m of filteredMarkets(); track m.market_id) {
                           <option [value]="m.market_id">{{ m.name }}</option>
@@ -90,9 +115,12 @@
             }
 
             @if (selectedMarket(); as m) {
-              <p class="summary" role="status">
-                Matched to the <strong>{{ m.name }}</strong> housing market
-                ({{ m.geography_level }}-level data@if (m.metro_name) {, {{ m.metro_name }}}).
+              <p class="summary q__match" role="status">
+                <lucide-icon [img]="MapPin" [size]="16" aria-hidden="true" />
+                <span>
+                  Matched to the <strong>{{ m.name }}</strong> housing market
+                  ({{ m.geography_level }}-level data@if (m.metro_name) {, {{ m.metro_name }}}).
+                </span>
               </p>
             }
             @if (taxRulesMessage()) {
@@ -106,37 +134,39 @@
         <!-- 2. Income (FR-INC, FR-TAX) -->
         @case (1) {
           <div class="fields" formGroupName="income">
-            <fieldset class="choice">
-              <legend>How are you paid?</legend>
-              <label class="choice__option">
-                <input type="radio" formControlName="kind" value="salaried" /> Salary
-              </label>
-              <label class="choice__option">
-                <input type="radio" formControlName="kind" value="hourly" /> Hourly
-              </label>
+            <fieldset class="options">
+              <legend class="label">How are you paid?</legend>
+              <div class="options__list">
+                <label class="option"><input type="radio" formControlName="kind" value="salaried" /> Salary</label>
+                <label class="option"><input type="radio" formControlName="kind" value="hourly" /> Hourly</label>
+              </div>
             </fieldset>
 
             @if (form.controls.income.controls.kind.value === 'salaried') {
               <div class="field">
-                <label for="f-salary">Yearly salary before taxes ($)</label>
-                <input id="f-salary" type="number" inputmode="decimal" min="0" formControlName="annualSalary" aria-describedby="e-salary" />
+                <label class="label" for="f-salary">Yearly salary before taxes <span class="visually-hidden">in dollars</span></label>
+                <span class="affix affix--usd">
+                  <input id="f-salary" class="input" type="number" inputmode="decimal" min="0" formControlName="annualSalary" aria-describedby="e-salary" />
+                </span>
                 <p class="field-error" id="e-salary">{{ errorMessage(control('income.annualSalary')) }}</p>
               </div>
             } @else {
               <div class="field">
-                <label for="f-rate">Hourly rate ($)</label>
-                <input id="f-rate" type="number" inputmode="decimal" min="0" formControlName="hourlyRate" aria-describedby="e-rate" />
+                <label class="label" for="f-rate">Hourly rate <span class="visually-hidden">in dollars</span></label>
+                <span class="affix affix--usd">
+                  <input id="f-rate" class="input" type="number" inputmode="decimal" min="0" formControlName="hourlyRate" aria-describedby="e-rate" />
+                </span>
                 <p class="field-error" id="e-rate">{{ errorMessage(control('income.hourlyRate')) }}</p>
               </div>
               <div class="field-row">
                 <div class="field">
-                  <label for="f-hours">Hours per week</label>
-                  <input id="f-hours" type="number" inputmode="decimal" min="0" max="168" formControlName="hoursPerWeek" aria-describedby="e-hours" />
+                  <label class="label" for="f-hours">Hours per week</label>
+                  <input id="f-hours" class="input" type="number" inputmode="decimal" min="0" max="168" formControlName="hoursPerWeek" aria-describedby="e-hours" />
                   <p class="field-error" id="e-hours">{{ errorMessage(control('income.hoursPerWeek')) }}</p>
                 </div>
                 <div class="field">
-                  <label for="f-weeks">Weeks per year</label>
-                  <input id="f-weeks" type="number" inputmode="numeric" min="0" max="52" formControlName="weeksPerYear" aria-describedby="e-weeks" />
+                  <label class="label" for="f-weeks">Weeks per year</label>
+                  <input id="f-weeks" class="input" type="number" inputmode="numeric" min="0" max="52" formControlName="weeksPerYear" aria-describedby="e-weeks" />
                   <p class="field-error" id="e-weeks">{{ errorMessage(control('income.weeksPerYear')) }}</p>
                 </div>
               </div>
@@ -164,8 +194,10 @@
 
             @if (form.controls.income.controls.useNetOverride.value) {
               <div class="field">
-                <label for="f-net">Monthly take-home pay ($)</label>
-                <input id="f-net" type="number" inputmode="decimal" min="0" formControlName="netMonthlyOverride" aria-describedby="h-net e-net" />
+                <label class="label" for="f-net">Monthly take-home pay <span class="visually-hidden">in dollars</span></label>
+                <span class="affix affix--usd">
+                  <input id="f-net" class="input" type="number" inputmode="decimal" min="0" formControlName="netMonthlyOverride" aria-describedby="h-net e-net" />
+                </span>
                 <p class="hint" id="h-net">What lands in your bank account each month after taxes.</p>
                 <p class="field-error" id="e-net">{{ errorMessage(control('income.netMonthlyOverride')) }}</p>
               </div>
@@ -176,43 +208,55 @@
         <!-- 3. Essential expenses (FR-EXP) -->
         @case (2) {
           <div class="fields" formGroupName="expenses">
-            @for (f of expenseFields; track f.key) {
-              <div class="field">
-                <label [for]="'f-' + f.key">{{ f.label }}, per month ($)</label>
-                <input
-                  [id]="'f-' + f.key"
-                  type="number"
-                  inputmode="decimal"
-                  min="0"
-                  [formControlName]="f.key"
-                  [attr.aria-describedby]="'h-' + f.key + ' e-' + f.key"
-                />
-                <p class="hint" [id]="'h-' + f.key">{{ f.hint }}</p>
-                <p class="field-error" [id]="'e-' + f.key">{{ errorMessage(control('expenses.' + f.key)) }}</p>
-              </div>
-            }
+            <div class="q__grid">
+              @for (f of expenseFields; track f.key) {
+                <div class="field">
+                  <label class="label" [for]="'f-' + f.key">{{ f.label }} <span class="visually-hidden">per month, in dollars</span></label>
+                  <span class="affix affix--usd">
+                    <input
+                      [id]="'f-' + f.key"
+                      class="input"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      [formControlName]="f.key"
+                      [attr.aria-describedby]="'h-' + f.key + ' e-' + f.key"
+                    />
+                  </span>
+                  <p class="hint" [id]="'h-' + f.key">{{ f.hint }}</p>
+                  <p class="field-error" [id]="'e-' + f.key">{{ errorMessage(control('expenses.' + f.key)) }}</p>
+                </div>
+              }
+            </div>
 
-            <p class="summary total-line" aria-live="polite">
-              Essentials total: <strong>{{ essentialsTotal() | currency: 'USD' : 'symbol' : '1.0-0' }}</strong> a month
+            <p class="q__total" aria-live="polite">
+              <span>Essentials per month</span>
+              <strong>{{ essentialsTotal() | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
             </p>
 
-            <fieldset class="choice">
-              <legend>Other regular spending (optional)</legend>
-              <label class="choice__option"><input type="radio" formControlName="miscKind" value="none" /> None</label>
-              <label class="choice__option"><input type="radio" formControlName="miscKind" value="percentOfNet" /> A percent of take-home pay</label>
-              <label class="choice__option"><input type="radio" formControlName="miscKind" value="fixed" /> A fixed amount</label>
+            <fieldset class="options">
+              <legend class="label">Other regular spending <span class="q__optional">optional</span></legend>
+              <div class="options__list">
+                <label class="option"><input type="radio" formControlName="miscKind" value="none" /> None</label>
+                <label class="option"><input type="radio" formControlName="miscKind" value="percentOfNet" /> % of pay</label>
+                <label class="option"><input type="radio" formControlName="miscKind" value="fixed" /> Fixed amount</label>
+              </div>
             </fieldset>
             @if (form.controls.expenses.controls.miscKind.value === 'percentOfNet') {
               <div class="field">
-                <label for="f-misc-pct">Percent of take-home pay (%)</label>
-                <input id="f-misc-pct" type="number" inputmode="decimal" min="0" max="100" formControlName="miscPercent" aria-describedby="e-misc-pct" />
+                <label class="label" for="f-misc-pct">Percent of take-home pay</label>
+                <span class="affix affix--pct">
+                  <input id="f-misc-pct" class="input" type="number" inputmode="decimal" min="0" max="100" formControlName="miscPercent" aria-describedby="e-misc-pct" />
+                </span>
                 <p class="field-error" id="e-misc-pct">{{ errorMessage(control('expenses.miscPercent')) }}</p>
               </div>
             }
             @if (form.controls.expenses.controls.miscKind.value === 'fixed') {
               <div class="field">
-                <label for="f-misc-amt">Other spending, per month ($)</label>
-                <input id="f-misc-amt" type="number" inputmode="decimal" min="0" formControlName="miscAmount" aria-describedby="e-misc-amt" />
+                <label class="label" for="f-misc-amt">Other spending per month <span class="visually-hidden">in dollars</span></label>
+                <span class="affix affix--usd">
+                  <input id="f-misc-amt" class="input" type="number" inputmode="decimal" min="0" formControlName="miscAmount" aria-describedby="e-misc-amt" />
+                </span>
                 <p class="field-error" id="e-misc-amt">{{ errorMessage(control('expenses.miscAmount')) }}</p>
               </div>
             }
@@ -223,8 +267,10 @@
         @case (3) {
           <div class="fields" formGroupName="debt">
             <div class="field">
-              <label for="f-debt">Total monthly debt payments ($)</label>
-              <input id="f-debt" type="number" inputmode="decimal" min="0" formControlName="monthlyNonHousingDebt" aria-describedby="h-debt e-debt" />
+              <label class="label" for="f-debt">Total monthly debt payments <span class="visually-hidden">in dollars</span></label>
+              <span class="affix affix--usd">
+                <input id="f-debt" class="input" type="number" inputmode="decimal" min="0" formControlName="monthlyNonHousingDebt" aria-describedby="h-debt e-debt" />
+              </span>
               <p class="hint" id="h-debt">Student loans, car loans, credit card minimums and other loans. Not rent.</p>
               <p class="field-error" id="e-debt">{{ errorMessage(control('debt.monthlyNonHousingDebt')) }}</p>
             </div>
@@ -235,20 +281,24 @@
         @case (4) {
           <div class="fields" formGroupName="savings">
             <div class="field">
-              <label for="f-savings">Savings you could use today ($)</label>
-              <input id="f-savings" type="number" inputmode="decimal" min="0" formControlName="currentSavings" aria-describedby="h-savings e-savings" />
+              <label class="label" for="f-savings">Savings you could use today <span class="visually-hidden">in dollars</span></label>
+              <span class="affix affix--usd">
+                <input id="f-savings" class="input" type="number" inputmode="decimal" min="0" formControlName="currentSavings" aria-describedby="h-savings e-savings" />
+              </span>
               <p class="hint" id="h-savings">Cash in checking and savings accounts. Not retirement accounts.</p>
               <p class="field-error" id="e-savings">{{ errorMessage(control('savings.currentSavings')) }}</p>
             </div>
 
-            <fieldset class="choice">
-              <legend>Emergency fund to keep before saving for a home</legend>
-              @for (n of efOptions; track n) {
-                <label class="choice__option">
-                  <input type="radio" formControlName="emergencyFundMonths" [value]="n" />
-                  {{ n }} {{ n === 1 ? 'month' : 'months' }} of essentials
-                </label>
-              }
+            <fieldset class="options">
+              <legend class="label">Emergency fund to keep before saving for a home</legend>
+              <div class="options__list">
+                @for (n of efOptions; track n) {
+                  <label class="option">
+                    <input type="radio" formControlName="emergencyFundMonths" [value]="n" />
+                    {{ n }} {{ n === 1 ? 'month' : 'months' }}<span class="visually-hidden"> of essentials</span>
+                  </label>
+                }
+              </div>
             </fieldset>
 
             <dl class="summary breakdown" aria-live="polite">
@@ -262,82 +312,98 @@
         @case (5) {
           <div class="fields" formGroupName="housing">
             @if (data().market; as market) {
-              <div class="summary">
-                <p class="eyebrow">{{ market.value_label }}, {{ market.name }}</p>
+              <div class="q__home">
+                <p class="eyebrow">{{ market.value_label }} · {{ market.name }}</p>
                 <p class="big-number">{{ market.entry_tier_value | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
                 <p class="hint">
-                  Source: <a [href]="market.source.url" target="_blank" rel="noopener">{{ market.source.name }}</a>,
+                  <a [href]="market.source.url" target="_blank" rel="noopener">{{ market.source.name }}</a>,
                   as of {{ market.observation_date | date: 'MMMM y' }}.
                   @if (isStale(market.source)) {
-                    <span class="stale">Data may be out of date.</span>
+                    <span class="stale">Data may be out of date</span>
                   }
                 </p>
               </div>
             }
 
-            <fieldset class="choice choice--inline">
-              <legend>Down payment</legend>
-              @for (p of downPaymentOptions; track p) {
-                <label class="choice__option">
-                  <input type="radio" formControlName="downPaymentPercent" [value]="p" /> {{ p }}%
-                </label>
-              }
+            <fieldset class="options">
+              <legend class="label">Down payment</legend>
+              <div class="options__list options__list--compact">
+                @for (p of downPaymentOptions; track p) {
+                  <label class="option">
+                    <input type="radio" formControlName="downPaymentPercent" [value]="p" /> {{ p }}%
+                  </label>
+                }
+              </div>
             </fieldset>
 
-            <div class="field">
-              <label for="f-appr">Yearly home price growth (%)</label>
-              <input id="f-appr" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="h-appr e-appr" />
-              <p class="hint" id="h-appr">
-                @if (defaultAppreciation() !== null) {
-                  Default: this market's average over the last 5 years ({{ defaultAppreciation()! * 100 | number: '1.1-1' }}%).
-                } @else {
-                  This market doesn't have 5 years of history, so enter your own estimate.
-                }
-              </p>
-              <p class="field-error" id="e-appr">{{ errorMessage(control('housing.appreciationPercent')) }}</p>
-            </div>
+            <div class="field-row">
+              <div class="field">
+                <label class="label" for="f-appr">Yearly price growth</label>
+                <span class="affix affix--pct">
+                  <input id="f-appr" class="input" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="h-appr e-appr" />
+                </span>
+                <p class="hint" id="h-appr">
+                  @if (defaultAppreciation() !== null) {
+                    Default: this market's 5-year average ({{ defaultAppreciation()! * 100 | number: '1.1-1' }}%).
+                  } @else {
+                    Not enough history here, so enter your own estimate.
+                  }
+                </p>
+                <p class="field-error" id="e-appr">{{ errorMessage(control('housing.appreciationPercent')) }}</p>
+              </div>
 
-            <div class="field">
-              <label for="f-mrate">Mortgage rate, 30-year fixed (%)</label>
-              <input id="f-mrate" type="number" inputmode="decimal" step="0.01" min="0" formControlName="mortgageRatePercent" aria-describedby="h-mrate e-mrate" />
-              <p class="hint" id="h-mrate">
-                @if (data().mortgageRate; as r) {
-                  Default: national weekly average from
-                  <a [href]="r.source.url" target="_blank" rel="noopener">{{ r.source.name }}</a>,
-                  {{ r.source.observation_date | date: 'MMM d, y' }}.
-                  @if (isStale(r.source)) { <span class="stale">Data may be out of date.</span> }
-                } @else {
-                  {{ rateNote() }}
-                }
-              </p>
-              <p class="field-error" id="e-mrate">{{ errorMessage(control('housing.mortgageRatePercent')) }}</p>
+              <div class="field">
+                <label class="label" for="f-mrate">Mortgage rate, 30-year fixed</label>
+                <span class="affix affix--pct">
+                  <input id="f-mrate" class="input" type="number" inputmode="decimal" step="0.01" min="0" formControlName="mortgageRatePercent" aria-describedby="h-mrate e-mrate" />
+                </span>
+                <p class="hint" id="h-mrate">
+                  @if (data().mortgageRate; as r) {
+                    Default: weekly average,
+                    <a [href]="r.source.url" target="_blank" rel="noopener">Freddie Mac via FRED</a>,
+                    {{ r.source.observation_date | date: 'MMM d, y' }}.
+                    @if (isStale(r.source)) { <span class="stale">Data may be out of date</span> }
+                  } @else {
+                    {{ rateNote() }}
+                  }
+                </p>
+                <p class="field-error" id="e-mrate">{{ errorMessage(control('housing.mortgageRatePercent')) }}</p>
+              </div>
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="f-ptax">Property tax rate, yearly (%)</label>
-                <input id="f-ptax" type="number" inputmode="decimal" step="0.01" min="0" formControlName="propertyTaxRatePercent" aria-describedby="h-ptax e-ptax" />
+                <label class="label" for="f-ptax">Property tax rate, yearly</label>
+                <span class="affix affix--pct">
+                  <input id="f-ptax" class="input" type="number" inputmode="decimal" step="0.01" min="0" formControlName="propertyTaxRatePercent" aria-describedby="h-ptax e-ptax" />
+                </span>
                 <p class="field-error" id="e-ptax">{{ errorMessage(control('housing.propertyTaxRatePercent')) }}</p>
               </div>
               <div class="field">
-                <label for="f-ins">Home insurance, yearly ($)</label>
-                <input id="f-ins" type="number" inputmode="decimal" min="0" formControlName="annualInsurance" aria-describedby="h-ptax e-ins" />
+                <label class="label" for="f-ins">Home insurance, yearly <span class="visually-hidden">in dollars</span></label>
+                <span class="affix affix--usd">
+                  <input id="f-ins" class="input" type="number" inputmode="decimal" min="0" formControlName="annualInsurance" aria-describedby="h-ptax e-ins" />
+                </span>
                 <p class="field-error" id="e-ins">{{ errorMessage(control('housing.annualInsurance')) }}</p>
               </div>
             </div>
             <p class="hint" id="h-ptax">
-              Your estimates. A county assessor's site or a local listing shows typical property tax; an insurance quote shows coverage costs.
+              Your estimates. Your county assessor's site or a local listing shows typical property tax; an insurance quote shows coverage costs.
             </p>
 
             <div class="field-row">
               <div class="field">
-                <label for="f-closing">Closing costs (% of price)</label>
-                <input id="f-closing" type="number" inputmode="decimal" step="0.1" min="0" formControlName="closingCostPercent" aria-describedby="e-closing" />
+                <label class="label" for="f-closing">Closing costs, share of price</label>
+                <span class="affix affix--pct">
+                  <input id="f-closing" class="input" type="number" inputmode="decimal" step="0.1" min="0" formControlName="closingCostPercent" aria-describedby="e-closing" />
+                </span>
                 <p class="field-error" id="e-closing">{{ errorMessage(control('housing.closingCostPercent')) }}</p>
               </div>
               <div class="field">
-                <label for="f-dti">Debt-to-income limit (%)</label>
-                <input id="f-dti" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="h-dti e-dti" />
+                <label class="label" for="f-dti">Debt-to-income limit</label>
+                <span class="affix affix--pct">
+                  <input id="f-dti" class="input" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="h-dti e-dti" />
+                </span>
                 <p class="field-error" id="e-dti">{{ errorMessage(control('housing.dtiLimitPercent')) }}</p>
               </div>
             </div>
@@ -348,7 +414,7 @@
         }
       }
 
-      <div class="validation-message" role="alert">
+      <div class="q__message" role="alert">
         @if (stepMessage()) {
           {{ stepMessage() }}
           @if (continueState() === 'error') {
@@ -357,20 +423,21 @@
         }
       </div>
 
-      <div class="actions">
-        <button type="button" class="back-button" [disabled]="currentStep() === 0" (click)="back()">
-          <lucide-icon [img]="ArrowLeft" [size]="18" aria-hidden="true" />
+      <div class="q__actions">
+        <button type="button" class="btn btn--secondary" [disabled]="currentStep() === 0" (click)="back()">
+          <lucide-icon [img]="ArrowLeft" [size]="17" aria-hidden="true" />
           Back
         </button>
-        <button type="submit" class="next-button" [disabled]="continueState() === 'loading'">
+        <button type="submit" class="btn btn--primary" [disabled]="continueState() === 'loading'">
           {{ continueState() === 'loading' ? 'Loading…' : currentStep() === steps.length - 1 ? 'See my results' : 'Continue' }}
-          <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+          <lucide-icon [img]="ArrowRight" [size]="17" aria-hidden="true" />
         </button>
       </div>
     </form>
 
-    <p class="privacy-note">
-      Your answers stay in this browser tab. They are never sent to our server or saved, and closing the tab clears them.
+    <p class="q__privacy">
+      <lucide-icon [img]="LockKeyhole" [size]="14" aria-hidden="true" />
+      Your answers stay in this browser tab. They are never sent to a server or saved, and closing the tab clears them.
     </p>
   </div>
 </main>

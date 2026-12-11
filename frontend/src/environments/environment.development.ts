@@ -1,5 +1,6 @@
-// Development settings: the FastAPI server started with `uvicorn app.main:app --reload`.
+// Local development serves the data from frontend/public/data.
+// Build it with: cd backend && python -m app.publish --out ../frontend/public/data ...
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8000',
+  dataUrl: 'data',
 };

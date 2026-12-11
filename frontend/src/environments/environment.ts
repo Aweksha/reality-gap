@@ -1,6 +1,6 @@
-// Production settings. Set apiUrl to the deployed reality-gap-api origin
-// before the first production build (phase 6).
+// The public data is static JSON published next to the site (see backend/app/publish.py).
+// A relative path, resolved against the page's base href, so it works on GitHub Pages.
 export const environment = {
   production: true,
-  apiUrl: '',
+  dataUrl: 'data',
 };

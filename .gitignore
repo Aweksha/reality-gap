@@ -31,3 +31,6 @@ venv/
 # Local databases
 *.db
 *.sqlite3
+
+# Generated public data (built by backend/app/publish.py)
+frontend/public/data/

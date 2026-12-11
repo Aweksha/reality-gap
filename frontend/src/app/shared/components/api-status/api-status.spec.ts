@@ -4,48 +4,44 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApiStatus } from './api-status';
 import { API_URL } from '../../../core/api/api-config';
 
+const MANIFEST = { built_at: '2026-12-11T18:00:00+00:00', markets: 2, states_with_markets: ['TX'], tax_rules: { '2026': ['TX'] }, mortgage_rate: true };
+
 describe('ApiStatus', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ApiStatus],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: API_URL, useValue: 'http://api.test' },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: 'http://api.test' }],
     });
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => http.verify());
 
-  it('shows the /health response', () => {
+  it('shows when the public data was updated', () => {
     const fixture = TestBed.createComponent(ApiStatus);
     fixture.detectChanges();
 
-    const req = http.expectOne('http://api.test/health');
+    const req = http.expectOne('http://api.test/manifest.json');
     expect(req.request.method).toBe('GET');
-    req.flush({ status: 'healthy', service: 'REALity Gap API', version: '0.1.0' });
+    req.flush(MANIFEST);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Data service healthy');
+    expect(fixture.nativeElement.textContent).toContain('Public data updated Dec 11, 2026');
   });
 
-  it('shows a readable error with a retry button when the API is down', () => {
+  it('shows a readable error with a retry when the data cannot load', () => {
     const fixture = TestBed.createComponent(ApiStatus);
     fixture.detectChanges();
 
-    http.expectOne('http://api.test/health').error(new ProgressEvent('error'));
+    http.expectOne('http://api.test/manifest.json').error(new ProgressEvent('error'));
     fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("can't load the public data");
 
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
-    expect(fixture.nativeElement.textContent).toContain("can't reach the data service");
-
-    button.click();
-    http.expectOne('http://api.test/health').flush({ status: 'healthy', service: 'x', version: '1' });
+    fixture.nativeElement.querySelector('button').click();
+    http.expectOne('http://api.test/manifest.json').flush(MANIFEST);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Data service healthy');
+    expect(fixture.nativeElement.textContent).toContain('Public data updated');
   });
 });

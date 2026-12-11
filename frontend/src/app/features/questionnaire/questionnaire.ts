@@ -3,7 +3,7 @@ import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild 
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ArrowLeft, ArrowRight, LucideAngularModule, RotateCcw } from 'lucide-angular';
+import { ArrowLeft, ArrowRight, Check, LockKeyhole, LucideAngularModule, MapPin, RotateCcw } from 'lucide-angular';
 import { distinctUntilChanged, forkJoin, map, merge } from 'rxjs';
 
 import { MarketSummary } from '../../core/api/api-types';
@@ -89,6 +89,12 @@ export class Questionnaire {
   readonly ArrowLeft = ArrowLeft;
   readonly ArrowRight = ArrowRight;
   readonly RotateCcw = RotateCcw;
+  readonly Check = Check;
+  readonly MapPin = MapPin;
+  readonly LockKeyhole = LockKeyhole;
+
+  /** Short names for the step tracker, results included (FE-1). */
+  readonly stepLabels = ['Location', 'Income', 'Expenses', 'Debt', 'Savings', 'Home', 'Results'];
 
   readonly steps = STEPS;
   /** Six questionnaire steps plus the results. */
