@@ -1,0 +1,45 @@
+{
+  "tax_year": 2026,
+  "filing_status": "single",
+  "federal": {
+    "has_income_tax": true,
+    "standard_deduction": 16100,
+    "brackets": [
+      { "up_to": 12400, "rate": 0.10 },
+      { "up_to": 50400, "rate": 0.12 },
+      { "up_to": 105700, "rate": 0.22 },
+      { "up_to": 201775, "rate": 0.24 },
+      { "up_to": 256225, "rate": 0.32 },
+      { "up_to": 640600, "rate": 0.35 },
+      { "up_to": null, "rate": 0.37 }
+    ],
+    "source": {
+      "name": "IRS Rev. Proc. 2025-32 (tax year 2026 inflation adjustments)",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "observation_date": "2026-01-01"
+    }
+  },
+  "fica": {
+    "social_security_rate": 0.062,
+    "social_security_wage_base": 184500,
+    "medicare_rate": 0.0145,
+    "additional_medicare_rate": 0.009,
+    "additional_medicare_threshold": 200000,
+    "source": {
+      "name": "SSA contribution and benefit base; IRS Topic 751 (FICA rates)",
+      "url": "https://www.ssa.gov/oact/cola/cbb.html",
+      "observation_date": "2026-01-01"
+    }
+  },
+  "states": {
+    "TX": {
+      "has_income_tax": false,
+      "brackets": [],
+      "source": {
+        "name": "Texas Comptroller of Public Accounts (no personal income tax)",
+        "url": "https://comptroller.texas.gov/taxes/",
+        "observation_date": "2026-01-01"
+      }
+    }
+  }
+}
