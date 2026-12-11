@@ -1,0 +1,376 @@
+<main class="questionnaire">
+  <div class="questionnaire__container">
+
+    <div class="progress-header">
+      <span>Step {{ currentStep() + 1 }} of {{ totalSteps }}</span>
+      <button type="button" class="link-button" (click)="startOver()">
+        <lucide-icon [img]="RotateCcw" [size]="14" aria-hidden="true" />
+        Start over
+      </button>
+    </div>
+
+    <div
+      class="progress-track"
+      role="progressbar"
+      aria-label="Questionnaire progress"
+      [attr.aria-valuenow]="currentStep() + 1"
+      aria-valuemin="1"
+      [attr.aria-valuemax]="totalSteps"
+      [attr.aria-valuetext]="'Step ' + (currentStep() + 1) + ' of ' + totalSteps + ': ' + steps[currentStep()].title"
+    >
+      <div class="progress-fill" [style.width.%]="progress()"></div>
+    </div>
+
+    <form class="questionnaire__card" [formGroup]="form" (ngSubmit)="next()" novalidate>
+
+      <h1 #heading tabindex="-1">{{ steps[currentStep()].title }}</h1>
+      <p class="description">{{ steps[currentStep()].why }}</p>
+
+      @switch (currentStep()) {
+
+        <!-- 1. Location (FR-LOC) -->
+        @case (0) {
+          <div class="fields" formGroupName="location">
+            <div class="field">
+              <label for="f-state">State</label>
+              <select id="f-state" formControlName="state" aria-describedby="e-state">
+                <option value="">Choose a state</option>
+                @for (s of states; track s.code) {
+                  <option [value]="s.code">{{ s.name }}</option>
+                }
+              </select>
+              <p class="field-error" id="e-state">{{ errorMessage(control('location.state')) }}</p>
+            </div>
+
+            @if (form.controls.location.controls.state.value) {
+              @switch (marketsState()) {
+                @case ('loading') {
+                  <p class="note" role="status">Loading cities with housing data…</p>
+                }
+                @case ('error') {
+                  <div class="alert" role="alert">
+                    We couldn't load cities for {{ stateName(form.controls.location.controls.state.value) }}.
+                    <button type="button" class="retry" (click)="retryMarkets()">Try again</button>
+                  </div>
+                }
+                @default {
+                  @if (markets()?.length === 0) {
+                    <div class="alert" role="alert">
+                      We don't have housing data for any city in
+                      {{ stateName(form.controls.location.controls.state.value) }} yet. Try a nearby state.
+                    </div>
+                  } @else if (markets()) {
+                    <div class="field">
+                      <label for="f-city-search">Search cities</label>
+                      <input
+                        id="f-city-search"
+                        type="search"
+                        autocomplete="off"
+                        [value]="citySearch()"
+                        (input)="onCitySearch($event)"
+                        aria-describedby="h-city"
+                      />
+                      <p class="hint" id="h-city">
+                        {{ filteredMarkets().length }} of {{ markets()!.length }} cities with housing data
+                      </p>
+                    </div>
+                    <div class="field">
+                      <label for="f-city">City</label>
+                      <select id="f-city" formControlName="marketId" aria-describedby="e-city">
+                        <option value="">Choose a city</option>
+                        @for (m of filteredMarkets(); track m.market_id) {
+                          <option [value]="m.market_id">{{ m.name }}</option>
+                        }
+                      </select>
+                      <p class="field-error" id="e-city">{{ errorMessage(control('location.marketId')) }}</p>
+                    </div>
+                  }
+                }
+              }
+            }
+
+            @if (selectedMarket(); as m) {
+              <p class="summary" role="status">
+                Matched to the <strong>{{ m.name }}</strong> housing market
+                ({{ m.geography_level }}-level data@if (m.metro_name) {, {{ m.metro_name }}}).
+              </p>
+            }
+            @if (taxRulesMessage()) {
+              <p class="note">
+                {{ taxRulesMessage() }} You can still continue: you'll enter your own monthly take-home pay.
+              </p>
+            }
+          </div>
+        }
+
+        <!-- 2. Income (FR-INC, FR-TAX) -->
+        @case (1) {
+          <div class="fields" formGroupName="income">
+            <fieldset class="choice">
+              <legend>How are you paid?</legend>
+              <label class="choice__option">
+                <input type="radio" formControlName="kind" value="salaried" /> Salary
+              </label>
+              <label class="choice__option">
+                <input type="radio" formControlName="kind" value="hourly" /> Hourly
+              </label>
+            </fieldset>
+
+            @if (form.controls.income.controls.kind.value === 'salaried') {
+              <div class="field">
+                <label for="f-salary">Yearly salary before taxes ($)</label>
+                <input id="f-salary" type="number" inputmode="decimal" min="0" formControlName="annualSalary" aria-describedby="e-salary" />
+                <p class="field-error" id="e-salary">{{ errorMessage(control('income.annualSalary')) }}</p>
+              </div>
+            } @else {
+              <div class="field">
+                <label for="f-rate">Hourly rate ($)</label>
+                <input id="f-rate" type="number" inputmode="decimal" min="0" formControlName="hourlyRate" aria-describedby="e-rate" />
+                <p class="field-error" id="e-rate">{{ errorMessage(control('income.hourlyRate')) }}</p>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-hours">Hours per week</label>
+                  <input id="f-hours" type="number" inputmode="decimal" min="0" max="168" formControlName="hoursPerWeek" aria-describedby="e-hours" />
+                  <p class="field-error" id="e-hours">{{ errorMessage(control('income.hoursPerWeek')) }}</p>
+                </div>
+                <div class="field">
+                  <label for="f-weeks">Weeks per year</label>
+                  <input id="f-weeks" type="number" inputmode="numeric" min="0" max="52" formControlName="weeksPerYear" aria-describedby="e-weeks" />
+                  <p class="field-error" id="e-weeks">{{ errorMessage(control('income.weeksPerYear')) }}</p>
+                </div>
+              </div>
+            }
+
+            @if (grossAnnual() !== null) {
+              <dl class="summary breakdown" aria-live="polite">
+                <div><dt>Gross yearly income</dt><dd>{{ grossAnnual() | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+                @if (taxEstimate(); as t) {
+                  <div><dt>Estimated taxes ({{ t.taxYear }})</dt><dd>−{{ t.totalTax | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+                  <div><dt>Estimated take-home, yearly</dt><dd>{{ t.netAnnual | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+                  <div class="total"><dt>Estimated take-home, monthly</dt><dd>{{ t.netMonthly | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+                }
+              </dl>
+            }
+
+            @if (data().taxRules) {
+              <label class="checkbox">
+                <input type="checkbox" formControlName="useNetOverride" />
+                Use my own monthly take-home pay instead
+              </label>
+            } @else {
+              <p class="note">{{ taxRulesMessage() ?? 'Tax rules for your state are not available yet.' }} Enter your monthly take-home pay below.</p>
+            }
+
+            @if (form.controls.income.controls.useNetOverride.value) {
+              <div class="field">
+                <label for="f-net">Monthly take-home pay ($)</label>
+                <input id="f-net" type="number" inputmode="decimal" min="0" formControlName="netMonthlyOverride" aria-describedby="h-net e-net" />
+                <p class="hint" id="h-net">What lands in your bank account each month after taxes.</p>
+                <p class="field-error" id="e-net">{{ errorMessage(control('income.netMonthlyOverride')) }}</p>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- 3. Essential expenses (FR-EXP) -->
+        @case (2) {
+          <div class="fields" formGroupName="expenses">
+            @for (f of expenseFields; track f.key) {
+              <div class="field">
+                <label [for]="'f-' + f.key">{{ f.label }}, per month ($)</label>
+                <input
+                  [id]="'f-' + f.key"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  [formControlName]="f.key"
+                  [attr.aria-describedby]="'h-' + f.key + ' e-' + f.key"
+                />
+                <p class="hint" [id]="'h-' + f.key">{{ f.hint }}</p>
+                <p class="field-error" [id]="'e-' + f.key">{{ errorMessage(control('expenses.' + f.key)) }}</p>
+              </div>
+            }
+
+            <p class="summary total-line" aria-live="polite">
+              Essentials total: <strong>{{ essentialsTotal() | currency: 'USD' : 'symbol' : '1.0-0' }}</strong> a month
+            </p>
+
+            <fieldset class="choice">
+              <legend>Other regular spending (optional)</legend>
+              <label class="choice__option"><input type="radio" formControlName="miscKind" value="none" /> None</label>
+              <label class="choice__option"><input type="radio" formControlName="miscKind" value="percentOfNet" /> A percent of take-home pay</label>
+              <label class="choice__option"><input type="radio" formControlName="miscKind" value="fixed" /> A fixed amount</label>
+            </fieldset>
+            @if (form.controls.expenses.controls.miscKind.value === 'percentOfNet') {
+              <div class="field">
+                <label for="f-misc-pct">Percent of take-home pay (%)</label>
+                <input id="f-misc-pct" type="number" inputmode="decimal" min="0" max="100" formControlName="miscPercent" aria-describedby="e-misc-pct" />
+                <p class="field-error" id="e-misc-pct">{{ errorMessage(control('expenses.miscPercent')) }}</p>
+              </div>
+            }
+            @if (form.controls.expenses.controls.miscKind.value === 'fixed') {
+              <div class="field">
+                <label for="f-misc-amt">Other spending, per month ($)</label>
+                <input id="f-misc-amt" type="number" inputmode="decimal" min="0" formControlName="miscAmount" aria-describedby="e-misc-amt" />
+                <p class="field-error" id="e-misc-amt">{{ errorMessage(control('expenses.miscAmount')) }}</p>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- 4. Debt (FR-DBT) -->
+        @case (3) {
+          <div class="fields" formGroupName="debt">
+            <div class="field">
+              <label for="f-debt">Total monthly debt payments ($)</label>
+              <input id="f-debt" type="number" inputmode="decimal" min="0" formControlName="monthlyNonHousingDebt" aria-describedby="h-debt e-debt" />
+              <p class="hint" id="h-debt">Student loans, car loans, credit card minimums and other loans. Not rent.</p>
+              <p class="field-error" id="e-debt">{{ errorMessage(control('debt.monthlyNonHousingDebt')) }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- 5. Savings (FR-SAV) -->
+        @case (4) {
+          <div class="fields" formGroupName="savings">
+            <div class="field">
+              <label for="f-savings">Savings you could use today ($)</label>
+              <input id="f-savings" type="number" inputmode="decimal" min="0" formControlName="currentSavings" aria-describedby="h-savings e-savings" />
+              <p class="hint" id="h-savings">Cash in checking and savings accounts. Not retirement accounts.</p>
+              <p class="field-error" id="e-savings">{{ errorMessage(control('savings.currentSavings')) }}</p>
+            </div>
+
+            <fieldset class="choice">
+              <legend>Emergency fund to keep before saving for a home</legend>
+              @for (n of efOptions; track n) {
+                <label class="choice__option">
+                  <input type="radio" formControlName="emergencyFundMonths" [value]="n" />
+                  {{ n }} {{ n === 1 ? 'month' : 'months' }} of essentials
+                </label>
+              }
+            </fieldset>
+
+            <dl class="summary breakdown" aria-live="polite">
+              <div><dt>Emergency fund target</dt><dd>{{ emergencyTarget() | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+              <div class="total"><dt>Still to save for it</dt><dd>{{ emergencyGap() | currency: 'USD' : 'symbol' : '1.0-0' }}</dd></div>
+            </dl>
+          </div>
+        }
+
+        <!-- 6. Housing target (FR-HSG, FR-MTG) -->
+        @case (5) {
+          <div class="fields" formGroupName="housing">
+            @if (data().market; as market) {
+              <div class="summary">
+                <p class="eyebrow">{{ market.value_label }}, {{ market.name }}</p>
+                <p class="big-number">{{ market.entry_tier_value | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
+                <p class="hint">
+                  Source: <a [href]="market.source.url" target="_blank" rel="noopener">{{ market.source.name }}</a>,
+                  as of {{ market.observation_date | date: 'MMMM y' }}.
+                  @if (isStale(market.source)) {
+                    <span class="stale">Data may be out of date.</span>
+                  }
+                </p>
+              </div>
+            }
+
+            <fieldset class="choice choice--inline">
+              <legend>Down payment</legend>
+              @for (p of downPaymentOptions; track p) {
+                <label class="choice__option">
+                  <input type="radio" formControlName="downPaymentPercent" [value]="p" /> {{ p }}%
+                </label>
+              }
+            </fieldset>
+
+            <div class="field">
+              <label for="f-appr">Yearly home price growth (%)</label>
+              <input id="f-appr" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="h-appr e-appr" />
+              <p class="hint" id="h-appr">
+                @if (defaultAppreciation() !== null) {
+                  Default: this market's average over the last 5 years ({{ defaultAppreciation()! * 100 | number: '1.1-1' }}%).
+                } @else {
+                  This market doesn't have 5 years of history, so enter your own estimate.
+                }
+              </p>
+              <p class="field-error" id="e-appr">{{ errorMessage(control('housing.appreciationPercent')) }}</p>
+            </div>
+
+            <div class="field">
+              <label for="f-mrate">Mortgage rate, 30-year fixed (%)</label>
+              <input id="f-mrate" type="number" inputmode="decimal" step="0.01" min="0" formControlName="mortgageRatePercent" aria-describedby="h-mrate e-mrate" />
+              <p class="hint" id="h-mrate">
+                @if (data().mortgageRate; as r) {
+                  Default: national weekly average from
+                  <a [href]="r.source.url" target="_blank" rel="noopener">{{ r.source.name }}</a>,
+                  {{ r.source.observation_date | date: 'MMM d, y' }}.
+                  @if (isStale(r.source)) { <span class="stale">Data may be out of date.</span> }
+                } @else {
+                  {{ rateNote() }}
+                }
+              </p>
+              <p class="field-error" id="e-mrate">{{ errorMessage(control('housing.mortgageRatePercent')) }}</p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-ptax">Property tax rate, yearly (%)</label>
+                <input id="f-ptax" type="number" inputmode="decimal" step="0.01" min="0" formControlName="propertyTaxRatePercent" aria-describedby="h-ptax e-ptax" />
+                <p class="field-error" id="e-ptax">{{ errorMessage(control('housing.propertyTaxRatePercent')) }}</p>
+              </div>
+              <div class="field">
+                <label for="f-ins">Home insurance, yearly ($)</label>
+                <input id="f-ins" type="number" inputmode="decimal" min="0" formControlName="annualInsurance" aria-describedby="h-ptax e-ins" />
+                <p class="field-error" id="e-ins">{{ errorMessage(control('housing.annualInsurance')) }}</p>
+              </div>
+            </div>
+            <p class="hint" id="h-ptax">
+              Your estimates. A county assessor's site or a local listing shows typical property tax; an insurance quote shows coverage costs.
+            </p>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-closing">Closing costs (% of price)</label>
+                <input id="f-closing" type="number" inputmode="decimal" step="0.1" min="0" formControlName="closingCostPercent" aria-describedby="e-closing" />
+                <p class="field-error" id="e-closing">{{ errorMessage(control('housing.closingCostPercent')) }}</p>
+              </div>
+              <div class="field">
+                <label for="f-dti">Debt-to-income limit (%)</label>
+                <input id="f-dti" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="h-dti e-dti" />
+                <p class="field-error" id="e-dti">{{ errorMessage(control('housing.dtiLimitPercent')) }}</p>
+              </div>
+            </div>
+            <p class="hint" id="h-dti">
+              Many lenders use 43% as a limit for housing plus debt payments compared with gross income.
+            </p>
+          </div>
+        }
+      }
+
+      <div class="validation-message" role="alert">
+        @if (stepMessage()) {
+          {{ stepMessage() }}
+          @if (continueState() === 'error') {
+            <button type="button" class="retry" (click)="next()">Try again</button>
+          }
+        }
+      </div>
+
+      <div class="actions">
+        <button type="button" class="back-button" [disabled]="currentStep() === 0" (click)="back()">
+          <lucide-icon [img]="ArrowLeft" [size]="18" aria-hidden="true" />
+          Back
+        </button>
+        <button type="submit" class="next-button" [disabled]="continueState() === 'loading'">
+          {{ continueState() === 'loading' ? 'Loading…' : currentStep() === steps.length - 1 ? 'See my results' : 'Continue' }}
+          <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+        </button>
+      </div>
+    </form>
+
+    <p class="privacy-note">
+      Your answers stay in this browser tab. They are never sent to our server or saved, and closing the tab clears them.
+    </p>
+  </div>
+</main>

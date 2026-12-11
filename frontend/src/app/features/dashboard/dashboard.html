@@ -1,0 +1,163 @@
+<main class="results">
+  <div class="results__container">
+    @if (!finished()) {
+      <section class="card">
+        <h1>Your results</h1>
+        <p>Answer a few questions first, and your results will show here.</p>
+        <a routerLink="/questionnaire" class="button">Start the questions</a>
+      </section>
+    } @else if (result(); as r) {
+      @if (!r.ok) {
+        <section class="card">
+          <h1>We need a bit more information</h1>
+          <ul class="alert">
+            @for (e of r.errors; track e.field) { <li>{{ e.message }}</li> }
+          </ul>
+          <a routerLink="/questionnaire" class="button">Go back to the questions</a>
+        </section>
+      } @else {
+        <header class="results__header">
+          <p class="eyebrow">Step 7 of 7 · Your results for {{ market()!.name }}</p>
+          <div class="results__actions">
+            <a routerLink="/questionnaire" class="link-button">Edit answers</a>
+            <button type="button" class="link-button" (click)="startOver()">Start over</button>
+          </div>
+        </header>
+
+        <!-- Headline: one of the result states the UI must handle (spec 8) -->
+        <section class="card headline" aria-labelledby="headline" aria-live="polite">
+          @switch (r.timeline.status) {
+            @case ('structurally-impossible') {
+              <h1 id="headline">Right now, essential costs and debt use up all of your take-home pay.</h1>
+              <p>
+                This is a gap between income and costs, not a budgeting problem. Each month,
+                {{ money(r.netMonthly) }} comes in and {{ money(r.essentials + r.misc) }} in essentials plus
+                {{ money(r.debt) }} in debt payments go out, leaving {{ money(r.surplus) }}.
+              </p>
+            }
+            @case ('not-reachable') {
+              @if (r.classification === 'housing-market-gap') {
+                <h1 id="headline">Home prices are rising faster than you can save.</h1>
+                <p>
+                  The cash you'd need grows by more each month than the {{ money(r.surplus) }} you can set aside,
+                  so the gap widens instead of closing.
+                </p>
+              } @else {
+                <h1 id="headline">At this pace, the down payment is not reachable within 30 years.</h1>
+                <p>You can save {{ money(r.surplus) }} a month, which isn't enough to catch up within 30 years.</p>
+              }
+            }
+            @case ('already-reached') {
+              <h1 id="headline">You already have enough saved for the down payment.</h1>
+              <p>Your savings cover the emergency fund and the cash needed at today's price.</p>
+            }
+            @case ('reached') {
+              <h1 id="headline">About {{ formatMonths(r.timeline.monthsToTarget!) }} to your down payment.</h1>
+              <p>That accounts for home prices rising while you save.</p>
+            }
+          }
+          <p class="gap-label"><strong>{{ gapName() }}.</strong> {{ gapMeaning() }}</p>
+        </section>
+
+        <div class="grid">
+          <section class="card" aria-labelledby="your-reality">
+            <h2 id="your-reality">Your Reality</h2>
+            <app-metric [explanation]="m('grossMonthly')!" [all]="explanations()" />
+            @if (m('federalTax')) {
+              <app-metric [explanation]="m('federalTax')!" [all]="explanations()" />
+              <app-metric [explanation]="m('ficaTax')!" [all]="explanations()" />
+              <app-metric [explanation]="m('stateTax')!" [all]="explanations()" />
+            }
+            <app-metric [explanation]="m('netMonthly')!" [all]="explanations()" />
+            <app-metric [explanation]="m('essentials')!" [all]="explanations()" />
+            @if (m('misc')) {
+              <app-metric [explanation]="m('misc')!" [all]="explanations()" />
+            }
+            <app-metric [explanation]="m('debt')!" [all]="explanations()" />
+            <app-metric [explanation]="m('surplus')!" [all]="explanations()" [total]="true" />
+          </section>
+
+          <section class="card" aria-labelledby="housing-reality">
+            <h2 id="housing-reality">Housing Reality</h2>
+            <app-metric [explanation]="m('homeValue')!" [all]="explanations()" />
+            <app-metric [explanation]="m('cashTargetToday')!" [all]="explanations()" />
+            @if (m('cashTargetAtGoal')) {
+              <app-metric [explanation]="m('cashTargetAtGoal')!" [all]="explanations()" />
+            }
+            <app-metric [explanation]="m('principalAndInterest')!" [all]="explanations()" />
+            <app-metric [explanation]="m('housingPayment')!" [all]="explanations()" [total]="true" />
+          </section>
+
+          <section class="card grid__wide" aria-labelledby="current-gap">
+            <h2 id="current-gap">Current Gap</h2>
+            <div class="gates">
+              <div class="gate" [class.gate--pass]="savingsGatePassed()">
+                <p class="eyebrow">Savings gate</p>
+                <p class="gate__result">
+                  <span aria-hidden="true">{{ savingsGatePassed() ? '✓' : '✕' }}</span>
+                  {{ savingsGatePassed() ? 'Reached' : 'Not reached' }}
+                </p>
+                <app-metric [explanation]="m('monthlySavings')!" [all]="explanations()" />
+                <app-metric [explanation]="m('emergencyFund')!" [all]="explanations()" />
+                <app-metric [explanation]="m('timeToTarget')!" [all]="explanations()" />
+              </div>
+              <div class="gate" [class.gate--pass]="r.mortgage.passes">
+                <p class="eyebrow">Mortgage gate</p>
+                <p class="gate__result">
+                  <span aria-hidden="true">{{ r.mortgage.passes ? '✓' : '✕' }}</span>
+                  {{ r.mortgage.passes ? 'PASS' : 'FAIL' }}
+                </p>
+                <app-metric [explanation]="m('dti')!" [all]="explanations()" />
+                <p class="hint">
+                  {{ r.mortgage.passes ? 'A lender may approve a payment like this.' : 'A lender may not approve a payment this size.' }}
+                  Estimated at
+                  {{ r.mortgageEvaluatedAt === 'target-month' ? 'the price when you reach the down payment' : "today's price" }}.
+                </p>
+              </div>
+            </div>
+            <app-metric [explanation]="m('gap')!" [all]="explanations()" />
+          </section>
+
+          @if (r.timeline.series.length > 1) {
+            <section class="card grid__wide" aria-labelledby="chart-heading">
+              <h2 id="chart-heading">Savings over time</h2>
+              <app-savings-chart [series]="r.timeline.series" [monthsToTarget]="r.timeline.monthsToTarget" />
+            </section>
+          }
+
+          <section class="card grid__wide" aria-labelledby="assumptions-heading">
+            <h2 id="assumptions-heading">Change assumptions</h2>
+            <p class="hint">Results update as you change these. Other answers can be changed with Edit answers.</p>
+            <form class="assumptions" [formGroup]="assumptions" (submit)="$event.preventDefault()">
+              <fieldset class="field field--wide">
+                <legend>Down payment</legend>
+                <div class="pills">
+                  @for (p of downPaymentOptions; track p) {
+                    <label class="pill">
+                      <input type="radio" formControlName="downPaymentPercent" [value]="p" /> {{ p }}%
+                    </label>
+                  }
+                </div>
+              </fieldset>
+              <div class="field">
+                <label for="a-appr">Yearly price growth (%)</label>
+                <input id="a-appr" type="number" inputmode="decimal" step="0.1" formControlName="appreciationPercent" aria-describedby="ae-appr" />
+                <p class="field-error" id="ae-appr">{{ errorMessage(assumptions.controls.appreciationPercent) }}</p>
+              </div>
+              <div class="field">
+                <label for="a-rate">Mortgage rate (%)</label>
+                <input id="a-rate" type="number" inputmode="decimal" step="0.05" min="0" formControlName="mortgageRatePercent" aria-describedby="ae-rate" />
+                <p class="field-error" id="ae-rate">{{ errorMessage(assumptions.controls.mortgageRatePercent) }}</p>
+              </div>
+              <div class="field">
+                <label for="a-dti">Debt-to-income limit (%)</label>
+                <input id="a-dti" type="number" inputmode="decimal" min="1" max="100" formControlName="dtiLimitPercent" aria-describedby="ae-dti" />
+                <p class="field-error" id="ae-dti">{{ errorMessage(assumptions.controls.dtiLimitPercent) }}</p>
+              </div>
+            </form>
+          </section>
+        </div>
+      }
+    }
+  </div>
+</main>

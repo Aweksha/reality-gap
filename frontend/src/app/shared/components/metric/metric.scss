@@ -1,0 +1,104 @@
+.metric {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child { border-bottom: 0; }
+
+  &--total .metric__label,
+  &--total .metric__value {
+    font-weight: 700;
+    color: var(--color-text);
+  }
+}
+
+.metric__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.metric__label {
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.metric__value {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.metric__toggle {
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.metric__panel {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.panel__heading {
+  margin: 10px 0 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+
+  &:first-child { margin-top: 0; }
+}
+
+.panel__formula { margin: 0; }
+
+.panel__inputs {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: 4px 8px 4px 0;
+    vertical-align: top;
+    text-align: left;
+    font-weight: 400;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .from {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+}
+
+.panel__sources {
+  margin: 0;
+  padding-left: 18px;
+
+  a { text-decoration: underline; }
+}
+
+@media (max-width: 480px) {
+  .panel__inputs tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .panel__inputs .from { grid-column: 1 / -1; padding-top: 0; }
+}

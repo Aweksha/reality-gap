@@ -1,0 +1,85 @@
+<figure class="viz-root">
+  <figcaption>
+    <span class="caption">Savings for the down payment against the cash needed</span>
+    <span class="legend" aria-hidden="true">
+      <span class="key"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" class="line--savings" /></svg>Savings</span>
+      <span class="key"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" class="line--target" /></svg>Cash needed</span>
+    </span>
+  </figcaption>
+
+  <div
+    class="plot"
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="summary() + ' Use the left and right arrow keys to read values by month.'"
+    (keydown)="onKey($event)"
+    (blur)="hover.set(null)"
+  >
+    <svg [attr.width]="width()" [attr.height]="height" [attr.viewBox]="'0 0 ' + width() + ' ' + height" aria-hidden="true">
+      @for (t of yTicks(); track t) {
+        <line class="grid" [attr.x1]="pad().left" [attr.x2]="pad().left + innerW()" [attr.y1]="y(t)" [attr.y2]="y(t)" />
+        <text class="tick" [attr.x]="pad().left - 8" [attr.y]="y(t)" text-anchor="end" dominant-baseline="middle">{{ tickLabel(t) }}</text>
+      }
+      @for (t of xTicks(); track t.m) {
+        <text class="tick" [attr.x]="x(t.m)" [attr.y]="height - 10" text-anchor="middle">{{ t.label }}</text>
+      }
+
+      <path class="line--target" [attr.d]="targetPath()" />
+      <path class="line--savings" [attr.d]="savingsPath()" />
+
+      @if (goal(); as g) {
+        <circle class="goal" [attr.cx]="g.x" [attr.cy]="g.y" r="5" />
+      }
+
+      @if (!narrow()) {
+        <text class="end-label" [attr.x]="endLabels().x" [attr.y]="endLabels().ySave" dominant-baseline="middle">Savings</text>
+        <text class="end-label" [attr.x]="endLabels().x" [attr.y]="endLabels().yTarget" dominant-baseline="middle">Cash needed</text>
+      }
+
+      @if (hoverPoint(); as h) {
+        <line class="crosshair" [attr.x1]="x(h.month)" [attr.x2]="x(h.month)" [attr.y1]="16" [attr.y2]="16 + innerH" />
+        <circle class="dot dot--target" [attr.cx]="x(h.month)" [attr.cy]="y(h.point.cashTarget)" r="4" />
+        <circle class="dot dot--savings" [attr.cx]="x(h.month)" [attr.cy]="y(h.point.downPaymentFund)" r="4" />
+      }
+
+      <rect
+        class="hit"
+        [attr.x]="pad().left"
+        [attr.y]="0"
+        [attr.width]="innerW()"
+        [attr.height]="height"
+        (pointermove)="onPointer($event)"
+        (pointerleave)="hover.set(null)"
+      />
+    </svg>
+
+    @if (hoverPoint(); as h) {
+      <div class="tooltip" [style.left.px]="tooltipLeft()" aria-live="polite">
+        <p class="tooltip__when">{{ h.month === 0 ? 'Today' : 'After ' + formatMonths(h.month) }}</p>
+        <p><svg width="14" height="8" aria-hidden="true"><line x1="0" y1="4" x2="14" y2="4" class="line--savings" /></svg>
+          <strong>{{ money(h.point.downPaymentFund) }}</strong> savings</p>
+        <p><svg width="14" height="8" aria-hidden="true"><line x1="0" y1="4" x2="14" y2="4" class="line--target" /></svg>
+          <strong>{{ money(h.point.cashTarget) }}</strong> cash needed</p>
+      </div>
+    }
+  </div>
+
+  <details class="table-view">
+    <summary>Show as a table</summary>
+    <table>
+      <thead>
+        <tr><th scope="col">When</th><th scope="col">Savings for down payment</th><th scope="col">Cash needed</th><th scope="col">Home price</th></tr>
+      </thead>
+      <tbody>
+        @for (p of tableRows(); track p.month) {
+          <tr>
+            <th scope="row">{{ p.month === 0 ? 'Today' : formatMonths(p.month) }}</th>
+            <td>{{ money(p.downPaymentFund) }}</td>
+            <td>{{ money(p.cashTarget) }}</td>
+            <td>{{ money(p.homePrice) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>

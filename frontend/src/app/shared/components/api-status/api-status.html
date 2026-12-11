@@ -1,0 +1,21 @@
+<div class="api-status" role="status" aria-live="polite">
+  @switch (status().kind) {
+    @case ('loading') {
+      <span class="dot dot--loading" aria-hidden="true"></span>
+      Checking connection to the data service…
+    }
+    @case ('ok') {
+      @if (status(); as s) {
+        @if (s.kind === 'ok') {
+          <span class="dot dot--ok" aria-hidden="true"></span>
+          Data service {{ s.health.status }} ({{ s.health.service }} v{{ s.health.version }})
+        }
+      }
+    }
+    @case ('error') {
+      <span class="dot dot--error" aria-hidden="true"></span>
+      We can't reach the data service right now, so results can't be calculated.
+      <button type="button" class="retry" (click)="check()">Try again</button>
+    }
+  }
+</div>

@@ -1,0 +1,67 @@
+<div class="metric" [class.metric--total]="total()">
+  <div class="metric__row">
+    <span class="metric__label">{{ explanation().label }}</span>
+    <span class="metric__value">
+      {{ formatValue(explanation().value, explanation().format) }}
+      @if (anyStale()) {
+        <span class="stale">Data may be out of date</span>
+      }
+    </span>
+  </div>
+
+  <button
+    type="button"
+    class="metric__toggle"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="panelId"
+    [attr.aria-label]="(open() ? 'Hide calculation' : 'How we calculated this') + ': ' + explanation().label"
+    (click)="toggle()"
+  >
+    {{ open() ? 'Hide calculation' : 'How we calculated this' }}
+  </button>
+
+  @if (open()) {
+    <div class="metric__panel" [id]="panelId">
+      <p class="panel__heading">Formula</p>
+      <p class="panel__formula">{{ explanation().formula }}</p>
+
+      @if (explanation().inputs.length) {
+        <p class="panel__heading">Inputs</p>
+        <table class="panel__inputs">
+          <thead class="visually-hidden">
+            <tr><th scope="col">Input</th><th scope="col">Value</th><th scope="col">From</th></tr>
+          </thead>
+          <tbody>
+            @for (i of explanation().inputs; track i.label) {
+              <tr>
+                <th scope="row">{{ i.label }}</th>
+                <td class="num">{{ formatValue(i.value, i.format) }}</td>
+                <td class="from">{{ provenance(i.from) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (sources().length) {
+        <p class="panel__heading">Sources</p>
+        <ul class="panel__sources">
+          @for (s of sources(); track s.source.url + s.taxYear + s.derivation) {
+            <li>
+              <a [href]="s.source.url" target="_blank" rel="noopener">{{ s.source.name }}</a>
+              @if (s.taxYear) { · tax year {{ s.taxYear }} }
+              · data as of {{ s.source.observation_date | date: 'MMM d, y' }}
+              · retrieved {{ s.source.retrieved_date | date: 'MMM d, y' }}
+              @if (s.stale) { <span class="stale">Data may be out of date</span> }
+              @if (s.derivation) { <br /><span class="hint">{{ s.derivation }}</span> }
+            </li>
+          }
+        </ul>
+      }
+
+      @for (note of explanation().notes; track note) {
+        <p class="hint">{{ note }}</p>
+      }
+    </div>
+  }
+</div>
