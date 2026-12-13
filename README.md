@@ -148,6 +148,11 @@ publications before they are added.
 Angular 21 with signals · TypeScript · Vitest · Python 3.12 · FastAPI · SQLAlchemy ·
 Pydantic · pytest · GitHub Actions · GitHub Pages
 
+## License
+
+Code: [MIT](LICENSE). The published data comes from Zillow, FRED (Freddie Mac), the IRS,
+the SSA and state agencies, and remains under each source's own terms of use.
+
 ---
 
 REALity Gap is a planning and education tool. Results are estimates, not financial, tax or
